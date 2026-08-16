@@ -2,6 +2,7 @@
 import pytest
 
 from products import LimitedProduct, NonStockedProduct, Product
+from promotions import SecondHalfPrice
 
 
 def test_create_normal_product():
@@ -99,7 +100,29 @@ def test_product_str():
     """Prüft die String-Darstellung eines normalen Produkts (__str__)."""
     product = Product("MacBook Air M2", price=1450, quantity=100)
 
-    assert str(product) == "MacBook Air M2, Price: 1450, Quantity: 100"
+    assert str(product) == (
+        "MacBook Air M2, Price: 1450, Quantity: 100, Promotion: None"
+    )
+
+
+def test_product_str_with_promotion():
+    """Prüft, ob Aktionen in der Produktübersicht erscheinen."""
+    product = Product("MacBook Air M2", price=1450, quantity=100)
+    product.promotion = SecondHalfPrice("Second Half price!")
+
+    text = str(product)
+    assert "MacBook Air M2" in text
+    assert "Price: 1450" in text
+    assert "Quantity: 100" in text
+    assert "Promotion: Second Half price!" in text
+
+
+def test_product_str_out_of_stock():
+    """Prüft, ob ausverkaufte Produkte als Out of stock erkennbar sind."""
+    product = Product("MacBook Air M2", price=1450, quantity=0)
+
+    assert "Out of stock" in str(product)
+    assert "Quantity: 0" in str(product)
 
 
 def test_non_stocked_product_str():
@@ -107,13 +130,17 @@ def test_non_stocked_product_str():
     product = NonStockedProduct("Windows License", price=125)
 
     assert "Non-stocked product" in str(product)
+    assert "Quantity: Unlimited" in str(product)
+    assert "Out of stock" not in str(product)
 
 
 def test_limited_product_str():
     """Prüft, ob das Kauflimit in __str__ angezeigt wird."""
     product = LimitedProduct("Shipping", price=10, quantity=250, maximum=1)
 
-    assert "Maximum per order: 1" in str(product)
+    text = str(product)
+    assert "Limited availability" in text
+    assert "Maximum per order: 1" in text
 
 
 def test_product_price_comparison():

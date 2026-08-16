@@ -1,4 +1,6 @@
 """Startet die Benutzeroberfläche (CLI) für den Best-Buy-Store."""
+import os
+
 import products
 import promotions
 import store
@@ -7,78 +9,195 @@ import store
 class StoreMenu:
     """Stellt die Menü-Benutzeroberfläche für einen Store bereit."""
 
+    WIDTH = 92
+
     def __init__(self, store_obj):
         """Speichert den Store als Zustand des Menüs."""
         self.store = store_obj
         self.running = True
 
     @staticmethod
-    def display_menu():
-        """Gibt das Menü aus."""
-        print("""
-   Store-Menü
-   ----------
-1. Alle Produkte im Store auflisten
-2. Gesamtmenge im Store anzeigen
-3. Bestellung aufgeben
-4. Beenden""")
+    def clear_screen():
+        """Leert das Terminal, damit die aktuelle Ansicht oben steht."""
+        os.system("cls" if os.name == "nt" else "clear")
+
+    def header(self, title):
+        """Zeichnet den Bildschirm-Titel, damit klar ist, wo man sich befindet."""
+        self.clear_screen()
+        line = "=" * self.WIDTH
+        print(line)
+        print(f"  Best Buy  |  {title}")
+        print(line)
+
+    def wait_for_menu(self):
+        """Wartet, bevor es zurück ins Hauptmenü geht."""
+        input("\nEnter drücken, um zum Hauptmenü zurückzukehren...")
+
+    @staticmethod
+    def line_total(product, quantity):
+        """Preis einer Warenkorb-Zeile inklusive Aktion."""
+        if product.promotion:
+            return product.promotion.apply_promotion(product, quantity)
+        return product.price * quantity
+
+    @staticmethod
+    def format_price(value):
+        """Formatiert Preise einheitlich mit Euro-Zeichen."""
+        number = float(value)
+        if number.is_integer():
+            return f"{int(number)} €"
+        return f"{number:.2f} €"
+
+    @staticmethod
+    def stock_label(product):
+        """Bestandstext für die Tabelle."""
+        if isinstance(product, products.NonStockedProduct):
+            return "unbegrenzt"
+        if product.quantity == 0:
+            return "ausverkauft"
+        return str(product.quantity)
+
+    @staticmethod
+    def promo_label(product):
+        """Aktion oder Gedankenstrich, wenn keine gesetzt ist."""
+        if product.promotion:
+            return product.promotion.name
+        return "—"
+
+    @staticmethod
+    def availability_label(product):
+        """Zusätzliche Verfügbarkeit (Limit, digital, ausverkauft)."""
+        if isinstance(product, products.LimitedProduct):
+            return f"max. {product.maximum} / Bestellung"
+        if isinstance(product, products.NonStockedProduct):
+            return "kein Lagerartikel"
+        if product.quantity == 0:
+            return "nicht vorrätig"
+        return "—"
+
+    def print_product_table(self, product_list):
+        """Gibt Produkte als Tabelle mit allen kaufrelevanten Details aus."""
+        header = (
+            f"{'Nr':<4}{'Produkt':<28}{'Preis':>10}  "
+            f"{'Bestand':<14}{'Aktion':<22}{'Verfügbarkeit'}"
+        )
+        print()
+        print(header)
+        print("-" * self.WIDTH)
+        for index, product in enumerate(product_list, start=1):
+            print(
+                f"{index:<4}{product.name:<28}{self.format_price(product.price):>10}  "
+                f"{self.stock_label(product):<14}"
+                f"{self.promo_label(product):<22}"
+                f"{self.availability_label(product)}"
+            )
+        print("-" * self.WIDTH)
+
+    def print_cart(self, shopping_list):
+        """Zeigt den aktuellen Warenkorb während der Bestellung."""
+        print("\nWarenkorb")
+        print("-" * 24)
+        if not shopping_list:
+            print("  (noch leer)")
+            return
+
+        subtotal = 0.0
+        for product, quantity in shopping_list:
+            line_total = self.line_total(product, quantity)
+            subtotal += line_total
+            print(
+                f"  {quantity}x {product.name:<28} "
+                f"{self.format_price(line_total):>10}"
+            )
+        print("-" * 24)
+        print(f"  Zwischensumme: {self.format_price(subtotal)}")
+
+    def display_menu(self):
+        """Gibt das Hauptmenü aus."""
+        self.header("Hauptmenü")
+        print(
+            """
+  1. Alle Produkte im Store auflisten
+  2. Gesamtmenge im Store anzeigen
+  3. Bestellung aufgeben
+  4. Beenden
+"""
+        )
 
     def list_products(self):
-        """Listet alle aktiven Produkte nummeriert auf."""
-        active = self.store.all_products
-        print("------")
-        for i, product in enumerate(active, start=1):
-            print(f"{i}. {product}")
-        print("------")
+        """Listet alle aktiven Produkte in einer Tabelle."""
+        self.header("Produktliste")
+        self.print_product_table(self.store.all_products)
+        self.wait_for_menu()
 
     def show_total(self):
         """Zeigt die Gesamtzahl aller Artikel im Store."""
-        print(f"Insgesamt {self.store.total_quantity} Artikel im Store")
+        self.header("Lagerbestand")
+        print(f"\nInsgesamt {self.store.total_quantity} Artikel im Store.")
+        self.wait_for_menu()
 
     def make_order(self):
         """Lässt den Benutzer Produkte auswählen und bestellen."""
         active = self.store.all_products
-        self.list_products()
-        print(
-            "Wenn du die Bestellung abschließen möchtest, "
-            "gib einfach nichts ein."
-        )
-
         shopping_list = []
-        while True:
-            choice = input("Welche Produktnummer möchtest du? ")
-            amount = input("Welche Menge möchtest du? ")
+        message = ""
 
-            # Leere Eingabe beendet die Bestellung
-            if choice == "" or amount == "":
+        while True:
+            self.header("Bestellung")
+            self.print_product_table(active)
+            self.print_cart(shopping_list)
+            if message:
+                print(f"\n{message}")
+                message = ""
+            print("\nEnter ohne Nummer = Bestellung abschließen")
+            choice = input("Produktnummer: ").strip()
+            if choice == "":
                 break
 
-            try:
-                # -1, weil die Anzeige bei 1 beginnt, die Liste aber bei 0
-                product = active[int(choice) - 1]
-                shopping_list.append((product, int(amount)))
-                print("Produkt zur Liste hinzugefügt!\n")
-            except (ValueError, IndexError):
-                print("Fehler beim Hinzufügen des Produkts!\n")
+            amount = input("Menge: ").strip()
+            if amount == "":
+                message = "Keine Menge angegeben — Artikel nicht hinzugefügt."
+                continue
 
-        if shopping_list:
             try:
-                total = self.store.order(shopping_list)
-                print("********")
-                print(f"Bestellung aufgegeben! Gesamtbetrag: {total} €")
-            except ValueError as exc:
-                print(f"Fehler bei der Bestellung! {exc}")
+                product = active[int(choice) - 1]
+                quantity = int(amount)
+                shopping_list.append((product, quantity))
+                message = f"{quantity}x {product.name} zum Warenkorb hinzugefügt."
+            except (ValueError, IndexError):
+                message = "Ungültige Produktnummer oder Menge."
+
+        if not shopping_list:
+            self.header("Bestellung")
+            print("\nKeine Artikel ausgewählt. Bestellung abgebrochen.")
+            self.wait_for_menu()
+            return
+
+        self.header("Bestellung")
+        self.print_cart(shopping_list)
+        try:
+            total = self.store.order(shopping_list)
+            print("\nBestellung aufgegeben!")
+            print(f"Gesamtbetrag: {self.format_price(total)}")
+        except ValueError as exc:
+            print(f"\nFehler bei der Bestellung: {exc}")
+        self.wait_for_menu()
 
     def quit(self):
-        """Beendet die Menüschleife, indem das Flag umgeschaltet wird."""
-        print("Tschüss!")
+        """Beendet die Menüschleife."""
+        self.header("Tschüss")
+        print("\nDanke für deinen Einkauf!")
         self.running = False
 
     def run(self):
         """Hauptschleife: zeigt das Menü und reagiert auf die Eingabe."""
+        error = ""
         while self.running:
             self.display_menu()
-            choice = input("Bitte wähle eine Nummer: ")
+            if error:
+                print(error)
+                error = ""
+            choice = input("Bitte wähle eine Nummer: ").strip()
 
             if choice == "1":
                 self.list_products()
@@ -89,7 +208,7 @@ class StoreMenu:
             elif choice == "4":
                 self.quit()
             else:
-                print("Ungültige Auswahl! Bitte versuche es erneut!")
+                error = "Ungültige Auswahl! Bitte 1, 2, 3 oder 4 eingeben.\n"
 
 
 def main():

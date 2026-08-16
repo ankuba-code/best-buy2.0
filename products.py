@@ -55,13 +55,19 @@ class Product:
         self._active = False
 
     def __str__(self):
-        """Gibt eine String-Repräsentation des Produkts zurück."""
-        result = (
-            f"{self.name}, Price: {self.price}, Quantity: {self.quantity}"
-        )
+        """Gibt eine vollständige Produktübersicht zurück."""
+        parts = [
+            self.name,
+            f"Price: {self.price}",
+            f"Quantity: {self.quantity}",
+        ]
+        if self.quantity == 0:
+            parts.append("Out of stock")
         if self.promotion:
-            result += f"\nPromotion: {self.promotion.name}"
-        return result
+            parts.append(f"Promotion: {self.promotion.name}")
+        else:
+            parts.append("Promotion: None")
+        return ", ".join(parts)
 
     def __lt__(self, other):
         if not isinstance(other, Product):
@@ -106,12 +112,17 @@ class NonStockedProduct(Product):
         self._quantity = 0
 
     def __str__(self):
-        result = f"{self.name}, Price: {self.price}, Quantity: Unlimited"
+        parts = [
+            self.name,
+            f"Price: {self.price}",
+            "Quantity: Unlimited",
+            "Non-stocked product",
+        ]
         if self.promotion:
-            result += f"\nPromotion: {self.promotion.name}"
-        result += "\nNon-stocked product"
-        return result
-
+            parts.append(f"Promotion: {self.promotion.name}")
+        else:
+            parts.append("Promotion: None")
+        return ", ".join(parts)
 
     def buy(self, quantity) -> float:
         if quantity <= 0:
@@ -135,7 +146,10 @@ class LimitedProduct(Product):
         super().__init__(name, price, quantity)
 
     def __str__(self):
-        return f"{super().__str__()}\nMaximum per order: {self.maximum}"
+        return (
+            f"{super().__str__()}, "
+            f"Limited availability, Maximum per order: {self.maximum}"
+        )
 
     def buy(self, quantity) -> float:
         if quantity > self.maximum:
