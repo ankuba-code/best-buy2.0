@@ -28,8 +28,7 @@ class StoreMenu:
         active = self.store.all_products
         print("------")
         for i, product in enumerate(active, start=1):
-            print(f"{i}. {product.name}, Preis: {product.price}, "
-                  f"Menge: {product.quantity}")
+            print(f"{i}. {product}")
         print("------")
 
     def show_total(self):

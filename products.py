@@ -106,7 +106,12 @@ class NonStockedProduct(Product):
         self._quantity = 0
 
     def __str__(self):
-        return f"{super().__str__()}\nNon-stocked product"
+        result = f"{self.name}, Price: {self.price}, Quantity: Unlimited"
+        if self.promotion:
+            result += f"\nPromotion: {self.promotion.name}"
+        result += "\nNon-stocked product"
+        return result
+
 
     def buy(self, quantity) -> float:
         if quantity <= 0:
