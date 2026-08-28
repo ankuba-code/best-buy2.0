@@ -11,6 +11,22 @@ CLI-Store in Python mit Produkten, Rabattaktionen und Bestellverwaltung.
 
 ## Setup
 
+Das Projekt muss **von GitHub geklont** werden (nicht als ZIP hochladen).
+Sonst gibt es in Codio kein Git-Repository, und `git log` schlägt fehl.
+
+```bash
+git clone git@github.com:ankuba-code/best-buy2.0.git
+cd best-buy2.0
+git log --oneline
+```
+
+HTTPS-Variante:
+
+```bash
+git clone https://github.com/ankuba-code/best-buy2.0.git
+cd best-buy2.0
+```
+
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate

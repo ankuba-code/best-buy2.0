@@ -1,7 +1,8 @@
 """Unit-Tests für die Store-Klasse und ihre Magic Methods."""
 import pytest
 
-from products import Product
+import promotions
+from products import LimitedProduct, Product
 from store import Store
 
 
@@ -99,6 +100,30 @@ def test_deactivated_product_not_in_all_products():
     bose.quantity = 0
 
     assert best_buy.all_products == [mac]
+
+
+def test_order_combines_same_product_for_promotions():
+    """Mehrfaches Hinzufügen desselben Produkts zählt für die Aktion."""
+    mac = Product("MacBook Air M2", price=1450, quantity=100)
+    mac.promotion = promotions.SecondHalfPrice("Second Half price!")
+    best_buy = Store([mac])
+
+    total = best_buy.order([(mac, 1), (mac, 1)])
+
+    assert total == 2175  # 1450 + 725, nicht 2 * 1450
+    assert mac.quantity == 98
+
+
+def test_order_combines_limited_product_maximum():
+    """Das Limit gilt für die gesamte Bestellung, nicht pro Warenkorbzeile."""
+    shipping = LimitedProduct("Shipping", price=10, quantity=250, maximum=1)
+    best_buy = Store([shipping])
+
+    with pytest.raises(
+        ValueError,
+        match="Die Kaufmenge überschreitet das Maximum pro Bestellung.",
+    ):
+        best_buy.order([(shipping, 1), (shipping, 1)])
 
 
 def test_order_more_than_available_raises():

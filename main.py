@@ -102,7 +102,7 @@ class StoreMenu:
             return
 
         subtotal = 0.0
-        for product, quantity in shopping_list:
+        for product, quantity in store.Store.combine_shopping_list(shopping_list):
             line_total = self.line_total(product, quantity)
             subtotal += line_total
             print(
@@ -162,8 +162,17 @@ class StoreMenu:
             try:
                 product = active[int(choice) - 1]
                 quantity = int(amount)
+                if quantity <= 0:
+                    raise ValueError
                 shopping_list.append((product, quantity))
-                message = f"{quantity}x {product.name} zum Warenkorb hinzugefügt."
+                shopping_list = store.Store.combine_shopping_list(shopping_list)
+                total_qty = next(
+                    qty for item, qty in shopping_list if item is product
+                )
+                message = (
+                    f"{quantity}x {product.name} hinzugefügt "
+                    f"(insgesamt {total_qty} im Warenkorb)."
+                )
             except (ValueError, IndexError):
                 message = "Ungültige Produktnummer oder Menge."
 
